@@ -75,4 +75,44 @@ std::vector<double> implicit_diffuse(const Grid& g, const std::vector<double>& p
     return thomas_solve(sub, diag, sup, rhs);
 }
 
+// Неявная диффузия в консервативной форме: rho dphi/dt = div(Gamma grad phi).
+// Gamma = rho*D для компонент и lambda/cp для температуры. Gamma_rb = 0 означает
+// нулевой диффузионный поток через поверхность горелки (подача задаётся конвекцией).
+std::vector<double> implicit_diffuse_conservative(const Grid& g, const std::vector<double>& phi_rhs,
+                                                   const std::vector<double>& Gamma,
+                                                   const std::vector<double>& rho,
+                                                   double phi_rb, double Gamma_rb,
+                                                   double phi_out, double Gamma_out, double dt,
+                                                   const std::vector<double>* diag_extra,
+                                                   const std::vector<double>* rhs_extra) {
+    const int n = g.n;
+    std::vector<double> c_left, c_right;
+    diffusion_coeffs(g, Gamma, Gamma_rb, Gamma_out, c_left, c_right);
+    for (int i = 0; i < n; ++i) {
+        c_left[i] /= rho[i];
+        c_right[i] /= rho[i];
+    }
+
+    std::vector<double> sub(n), diag(n), sup(n), rhs(phi_rhs);
+    for (int i = 0; i < n; ++i) {
+        sub[i] = -dt * c_left[i];
+        sup[i] = -dt * c_right[i];
+        diag[i] = 1.0 + dt * (c_left[i] + c_right[i]);
+    }
+    rhs[0] += dt * c_left[0] * phi_rb;
+    rhs[n - 1] += dt * c_right[n - 1] * phi_out;
+
+    if (diag_extra) {
+        for (int i = 0; i < n; ++i) diag[i] += (*diag_extra)[i];
+    }
+    if (rhs_extra) {
+        for (int i = 0; i < n; ++i) rhs[i] += (*rhs_extra)[i];
+    }
+
+    sub[0] = 0.0;
+    sup[n - 1] = 0.0;
+
+    return thomas_solve(sub, diag, sup, rhs);
+}
+
 }
