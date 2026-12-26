@@ -51,6 +51,8 @@ with st.expander("Параметры выбранного конфига", expan
     cols[2].write(f"**B / Ta:** {params.B:.2e} / {params.Ta:.0f}")
     cols[2].write(f"**Qcp / s:** {params.Qcp:.0f} / {params.s:.2f}")
     cols[3].write(f"**t_end:** {params.t_end:.2f} с")
+    if hasattr(params, "R_film"):
+        cols[3].write(f"**U / R_out:** {params.U:.3f} м/с / {params.Rout*1000:.1f} мм")
     if hasattr(params, "g_frac"):
         cols[3].write(f"**g_frac / U_ext:** {params.g_frac:.2f} / {params.U_ext:.3f} м/с")
 
@@ -123,7 +125,8 @@ if run_button:
     plot_slot = st.empty()
     metrics_slot = st.empty()
 
-    steps_per_frame = 20
+    # ~100 кадров на прогон; у уровня 1 шаг ограничен dt_max.
+    steps_per_frame = max(20, int(params.t_end / getattr(params, "dt_max", params.t_end) / 100))
     while solver.t < params.t_end:
         for _ in range(steps_per_frame):
             if solver.t >= params.t_end:
@@ -143,6 +146,9 @@ if run_button:
         cols[3].metric("Режим", q["regime"])
         if "da" in q:
             cols[4].metric("Da", f"{q['da']:.2f}")
+        elif "T_peak" in q:
+            t_ext = "—" if q["t_ext"] is None else f"{q['t_ext']:.2f} с"
+            cols[4].metric("T_peak / t_ext", f"{q['T_peak']:.0f} К / {t_ext}")
 
     st.success(f"Расчёт завершён: {solver.n_steps} шагов, t = {solver.t:.3f} с")
 
