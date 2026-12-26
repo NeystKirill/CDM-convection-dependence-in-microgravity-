@@ -45,3 +45,32 @@ def implicit_diffuse(grid, phi_rhs, gamma, phi_rb, gamma_rb, phi_out, gamma_out,
     sup[-1] = 0.0
 
     return thomas_solve(sub, diag, sup, rhs)
+
+
+def implicit_diffuse_conservative(grid, phi_rhs, Gamma, rho, phi_rb, Gamma_rb, phi_out, Gamma_out, dt,
+                                  diag_extra=None, rhs_extra=None):
+    """Неявная диффузия в консервативной форме: rho dphi/dt = div(Gamma grad phi).
+
+    Gamma = rho*D для компонент и lambda/cp для температуры. Gamma_rb = 0 означает
+    нулевой диффузионный поток через поверхность горелки (подача задаётся конвекцией).
+    """
+    c_left, c_right = diffusion_coeffs(grid, Gamma, Gamma_rb, Gamma_out)
+    c_left = c_left / rho
+    c_right = c_right / rho
+
+    sub = -dt * c_left
+    sup = -dt * c_right
+    diag = 1.0 + dt * (c_left + c_right)
+    rhs = phi_rhs.copy()
+    rhs[0] += dt * c_left[0] * phi_rb
+    rhs[-1] += dt * c_right[-1] * phi_out
+
+    if diag_extra is not None:
+        diag = diag + diag_extra
+    if rhs_extra is not None:
+        rhs = rhs + rhs_extra
+
+    sub[0] = 0.0
+    sup[-1] = 0.0
+
+    return thomas_solve(sub, diag, sup, rhs)
