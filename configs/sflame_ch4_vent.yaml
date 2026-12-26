@@ -1,0 +1,40 @@
+fuel:
+  type: CH4
+  mdot_mg_s: 2.0
+  YF_inj: 1.0
+  Tb: 400.0
+
+ambient:
+  XO2: 0.21
+  p_atm: 1.0
+  T_inf: 300.0
+  U: 0.1          # скорость вентиляции, м/с (плёночная поправка, ТЗ п. 5.9)
+
+geometry:
+  Rb: 0.003175
+  Rout: 0.19
+  n: 150
+  stretch: 1.0
+
+transport:
+  lam_ref: 0.0263
+  lam_exponent: 0.8
+  cp: 1167.0
+  Le_fuel: 1.0
+  Le_o2: 1.1
+  Le_product: 1.2
+
+radiation:
+  enabled: true
+  mult: 1.0
+  a_p_ref: 0.6
+
+ignite:
+  T: 1600.0
+  t: 0.3
+  kernel_Rb_multiples: 4.0
+
+numerics:
+  cfl: 0.4
+  t_end: 10.0
+  reaction_iterations: 12
