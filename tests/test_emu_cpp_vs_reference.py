@@ -7,7 +7,7 @@ from emulator.reference import Params as PyParams, Solver as PySolver
 
 KWARGS = dict(
     fuel="CH4",
-    n=40, Rb=0.00635, Rout=0.19, stretch=1.0,
+    n=40, Rb=0.003175, Rout=0.19, stretch=1.0,
     p=101325.0, mdot=2.0e-6, YF_inj=1.0,
     XO2_inf=0.21, T_inf=300.0, Tb=400.0,
     Tign=1600.0, tign=0.05, ignition_kernel_Rb=2.0,
@@ -19,12 +19,9 @@ KWARGS = dict(
     cfl=0.4, t_end=0.4, n_iter=12,
 )
 
-CPP_KWARGS = {k: v for k, v in KWARGS.items() if k != "fuel"}
-
-
 def test_cpp_matches_python_reference_fields():
     py_solver = PySolver(PyParams(**KWARGS))
-    cpp_solver = ffcore.Solver(ffcore.Params(**CPP_KWARGS))
+    cpp_solver = ffcore.Solver(ffcore.Params(**KWARGS))
 
     for _ in range(200):
         py_solver.step()
@@ -33,14 +30,14 @@ def test_cpp_matches_python_reference_fields():
     py_state = py_solver.state()
     cpp_state = cpp_solver.state()
 
-    for key in ("T", "Yf", "Yo", "rho"):
+    for key in ("T", "Yf", "Yo", "Yco", "Yco2", "Yh2o", "rho"):
         diff = np.abs(py_state[key] - np.asarray(cpp_state[key]))
         assert diff.max() < 1e-6
 
 
 def test_cpp_matches_python_reference_qoi():
     py_solver = PySolver(PyParams(**KWARGS))
-    cpp_solver = ffcore.Solver(ffcore.Params(**CPP_KWARGS))
+    cpp_solver = ffcore.Solver(ffcore.Params(**KWARGS))
 
     for _ in range(200):
         py_solver.step()

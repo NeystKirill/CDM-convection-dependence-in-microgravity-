@@ -22,7 +22,9 @@ def test_solver1d_runs_without_nan():
 
 
 def test_solver1d_ignites_and_grows():
+    # Без излучения: с излучением пламя при этих параметрах гаснет за ~0,5 с.
     params = _params()
+    params.rad_enabled = False
     solver = Solver(params)
 
     for _ in range(600):
